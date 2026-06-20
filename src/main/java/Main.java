@@ -8,7 +8,7 @@ import java.util.Set;
 public class Main {
 
     private static final Set<String> BUILTINS =
-            Set.of("echo", "exit", "type");
+            Set.of("echo", "exit", "type", "pwd");
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -41,6 +41,11 @@ public class Main {
                 } else {
                     System.out.println();
                 }
+            }
+
+            // pwd builtin
+            else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             }
 
             // type builtin
