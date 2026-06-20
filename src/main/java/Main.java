@@ -46,6 +46,9 @@ public class Main {
                         .normalize();
 
         while (true) {
+            // Automatic reaping happens right before every prompt
+            checkAndReapJobs(false, null, false);
+
             System.out.print("$ ");
 
             if (!scanner.hasNextLine()) {
@@ -129,48 +132,8 @@ public class Main {
                 break;
             } else if (command.equals("jobs")) {
                 
-                // 1. Update statuses of all background jobs to check if they have exited
-                for (Job job : backgroundJobs) {
-                    if (job.status.equals("Running") && !job.process.isAlive()) {
-                        job.status = "Done";
-                        // Strip trailing '&' if present
-                        if (job.command.endsWith("&")) {
-                            job.command = job.command.substring(0, job.command.lastIndexOf("&")).trim();
-                        }
-                    }
-                }
-                
-                // 2. Build output matching the required format and markers based on CURRENT list state
-                StringBuilder sb = new StringBuilder();
-                
-                for (int j = 0; j < backgroundJobs.size(); j++) {
-                    Job job = backgroundJobs.get(j);
-                    
-                    String marker = "+";
-                    if (backgroundJobs.size() > 1) {
-                        if (j == backgroundJobs.size() - 1) {
-                            marker = "+";
-                        } else if (j == backgroundJobs.size() - 2) {
-                            marker = "-";
-                        } else {
-                            marker = " ";
-                        }
-                    }
-                    
-                    sb.append(String.format("[%d]%s  %-24s%s", job.id, marker, job.status, job.command))
-                      .append(System.lineSeparator());
-                }
-
-                if (outputFile != null) {
-                    writeOutput(sb.toString(), outputFile, appendOutput);
-                } else {
-                    if (sb.length() > 0) {
-                        System.out.print(sb.toString());
-                    }
-                }
-
-                // 3. Reap jobs: Remove all "Done" jobs so they won't appear next time
-                backgroundJobs.removeIf(job -> job.status.equals("Done"));
+                // Reaping explicitly triggered by jobs builtin
+                checkAndReapJobs(true, outputFile, appendOutput);
 
             } else if (command.equals("echo")) {
 
@@ -327,6 +290,55 @@ public class Main {
         }
 
         scanner.close();
+    }
+
+    // Helper method to check statuses, build formatting, output results, and reap the finished jobs 
+    private static void checkAndReapJobs(boolean printAll, String outputFile, boolean appendOutput) {
+        StringBuilder sb = new StringBuilder();
+        
+        // 1. Update statuses of all background jobs to check if they have exited
+        for (Job job : backgroundJobs) {
+            if (job.status.equals("Running") && !job.process.isAlive()) {
+                job.status = "Done";
+                // Strip trailing '&' if present
+                if (job.command.endsWith("&")) {
+                    job.command = job.command.substring(0, job.command.lastIndexOf("&")).trim();
+                }
+            }
+        }
+        
+        // 2. Build output matching the required format and markers based on CURRENT list state
+        for (int j = 0; j < backgroundJobs.size(); j++) {
+            Job job = backgroundJobs.get(j);
+            
+            String marker = "+";
+            if (backgroundJobs.size() > 1) {
+                if (j == backgroundJobs.size() - 1) {
+                    marker = "+";
+                } else if (j == backgroundJobs.size() - 2) {
+                    marker = "-";
+                } else {
+                    marker = " ";
+                }
+            }
+            
+            // Only print if triggered explicitly by `jobs` OR if the job is actually Done
+            if (printAll || job.status.equals("Done")) {
+                sb.append(String.format("[%d]%s  %-24s%s", job.id, marker, job.status, job.command))
+                  .append(System.lineSeparator());
+            }
+        }
+
+        if (sb.length() > 0) {
+            if (outputFile != null) {
+                writeOutput(sb.toString(), outputFile, appendOutput);
+            } else {
+                System.out.print(sb.toString());
+            }
+        }
+
+        // 3. Reap jobs: Remove all "Done" jobs so they won't appear next time
+        backgroundJobs.removeIf(job -> job.status.equals("Done"));
     }
 
     private static void initializeFile(String filePath, boolean append) {
