@@ -2,6 +2,8 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -14,7 +16,9 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         Path currentDirectory =
-                Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+                Paths.get(System.getProperty("user.dir"))
+                        .toAbsolutePath()
+                        .normalize();
 
         while (true) {
             System.out.print("$ ");
@@ -23,14 +27,19 @@ public class Main {
                 break;
             }
 
-            String input = scanner.nextLine().trim();
+            String input = scanner.nextLine();
 
-            if (input.isEmpty()) {
+            if (input.trim().isEmpty()) {
                 continue;
             }
 
-            String[] parts = input.split(" ");
-            String command = parts[0];
+            List<String> parts = parseCommand(input);
+
+            if (parts.isEmpty()) {
+                continue;
+            }
+
+            String command = parts.get(0);
 
             // exit
             if (command.equals("exit")) {
@@ -39,8 +48,10 @@ public class Main {
 
             // echo
             else if (command.equals("echo")) {
-                if (input.length() > 5) {
-                    System.out.println(input.substring(5));
+                if (parts.size() > 1) {
+                    System.out.println(
+                            String.join(" ", parts.subList(1, parts.size()))
+                    );
                 } else {
                     System.out.println();
                 }
@@ -52,44 +63,41 @@ public class Main {
             }
 
             // cd
-else if (command.equals("cd")) {
+            else if (command.equals("cd")) {
 
-    if (parts.length < 2) {
-        continue;
-    }
+                if (parts.size() < 2) {
+                    continue;
+                }
 
-    String targetDir = parts[1];
-    Path newPath;
+                String targetDir = parts.get(1);
+                Path newPath;
 
-    // Handle ~
-    if (targetDir.equals("~")) {
-        newPath = Paths.get(System.getenv("HOME"));
-    }
-    // Absolute path
-    else if (Paths.get(targetDir).isAbsolute()) {
-        newPath = Paths.get(targetDir).normalize();
-    }
-    // Relative path
-    else {
-        newPath = currentDirectory.resolve(targetDir).normalize();
-    }
+                if (targetDir.equals("~")) {
+                    newPath = Paths.get(System.getenv("HOME"));
+                }
+                else if (Paths.get(targetDir).isAbsolute()) {
+                    newPath = Paths.get(targetDir).normalize();
+                }
+                else {
+                    newPath = currentDirectory.resolve(targetDir).normalize();
+                }
 
-    if (Files.exists(newPath) && Files.isDirectory(newPath)) {
-        currentDirectory = newPath;
-    } else {
-        System.out.println(
-                "cd: " + targetDir + ": No such file or directory");
-    }
-}
+                if (Files.exists(newPath) && Files.isDirectory(newPath)) {
+                    currentDirectory = newPath;
+                } else {
+                    System.out.println(
+                            "cd: " + targetDir + ": No such file or directory");
+                }
+            }
 
             // type
             else if (command.equals("type")) {
 
-                if (parts.length < 2) {
+                if (parts.size() < 2) {
                     continue;
                 }
 
-                String target = parts[1];
+                String target = parts.get(1);
 
                 if (BUILTINS.contains(target)) {
                     System.out.println(target + " is a shell builtin");
@@ -149,5 +157,39 @@ else if (command.equals("cd")) {
         }
 
         return null;
+    }
+
+    private static List<String> parseCommand(String input) {
+
+        List<String> tokens = new ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+            }
+            else if (Character.isWhitespace(c) && !inSingleQuotes) {
+
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+
+            }
+            else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens;
     }
 }
