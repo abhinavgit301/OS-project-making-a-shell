@@ -56,9 +56,7 @@ public class Main {
                     parts.remove(i + 1);
                     parts.remove(i);
                     i--;
-                }
-
-                else if (token.equals("2>")
+                } else if (token.equals("2>")
                         && i + 1 < parts.size()) {
 
                     errorFile = parts.get(i + 1);
@@ -73,13 +71,16 @@ public class Main {
                 continue;
             }
 
+            // Ensure redirection files (and their directories) exist before executing the command.
+            // This guarantees empty files are created when a command produces no errors/output.
+            initializeFile(outputFile);
+            initializeFile(errorFile);
+
             String command = parts.get(0);
 
             if (command.equals("exit")) {
                 break;
-            }
-
-            else if (command.equals("echo")) {
+            } else if (command.equals("echo")) {
 
                 String result = "";
 
@@ -92,9 +93,7 @@ public class Main {
                 } else {
                     System.out.println(result);
                 }
-            }
-
-            else if (command.equals("pwd")) {
+            } else if (command.equals("pwd")) {
 
                 String result = currentDirectory.toString();
 
@@ -103,9 +102,7 @@ public class Main {
                 } else {
                     System.out.println(result);
                 }
-            }
-
-            else if (command.equals("cd")) {
+            } else if (command.equals("cd")) {
 
                 if (parts.size() < 2) {
                     continue;
@@ -116,11 +113,9 @@ public class Main {
 
                 if (targetDir.equals("~")) {
                     newPath = Paths.get(System.getenv("HOME"));
-                }
-                else if (Paths.get(targetDir).isAbsolute()) {
+                } else if (Paths.get(targetDir).isAbsolute()) {
                     newPath = Paths.get(targetDir).normalize();
-                }
-                else {
+                } else {
                     newPath = currentDirectory.resolve(targetDir).normalize();
                 }
 
@@ -137,9 +132,7 @@ public class Main {
                         System.out.println(error);
                     }
                 }
-            }
-
-            else if (command.equals("type")) {
+            } else if (command.equals("type")) {
 
                 if (parts.size() < 2) {
                     continue;
@@ -151,8 +144,7 @@ public class Main {
 
                 if (BUILTINS.contains(target)) {
                     result = target + " is a shell builtin";
-                }
-                else {
+                } else {
 
                     String executablePath = findExecutable(target);
 
@@ -180,9 +172,7 @@ public class Main {
                         System.out.println(result);
                     }
                 }
-            }
-
-            else {
+            } else {
 
                 if (findExecutable(command) != null) {
 
@@ -227,6 +217,21 @@ public class Main {
         }
 
         scanner.close();
+    }
+
+    // Helper method to create or truncate files required for redirection 
+    private static void initializeFile(String filePath) {
+        if (filePath == null) return;
+        try {
+            File file = new File(filePath);
+            File parent = file.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs(); // Creates missing parent directories for tests using nested paths
+            }
+            new FileWriter(file, false).close(); // Truncates or creates an empty file
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private static void writeOutput(String text, String outputFile) {
@@ -392,25 +397,6 @@ public class Main {
                 i--;
             }
         }
-        if (outputFile != null) {
-    try {
-        new PrintWriter(new FileWriter(outputFile, false)).close();
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}
-
-if (errorFile != null) {
-    try {
-        new PrintWriter(new FileWriter(errorFile, false)).close();
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
-}
-
-if (parts.isEmpty()) {
-    continue;
-}
 
         return tokens;
     }
