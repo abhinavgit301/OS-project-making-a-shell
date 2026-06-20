@@ -5,16 +5,20 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
-            System.out.print("$ ");
+    System.out.print("$ ");
 
-            String input = scanner.nextLine();
+    String input = scanner.nextLine();
 
-            if (input.equals("exit")) {
-                break; // exits the loop and ends the program
-            }
+    if (input.equals("exit")) {
+        break;
+    }
 
-            String command = input.split(" ")[0];
-            System.out.println(command + ": command not found");
-        }
+    if (input.startsWith("echo ")) {
+        System.out.println(input.substring(5));
+    } else {
+        String command = input.split(" ")[0];
+        System.out.println(command + ": command not found");
+    }
+}
     }
 }
