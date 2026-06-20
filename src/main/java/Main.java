@@ -11,9 +11,11 @@ import java.util.Set;
 
 public class Main {
 
-    // Added "jobs" to the set of builtins
     private static final Set<String> BUILTINS =
             Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
+
+    // Counter to assign sequential job numbers to background tasks
+    private static int currentJobId = 1;
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -81,6 +83,17 @@ public class Main {
                     parts.remove(i);
                     i--;
                 }
+            }
+
+            if (parts.isEmpty()) {
+                continue;
+            }
+
+            // Check if command should run in the background
+            boolean isBackground = false;
+            if (parts.get(parts.size() - 1).equals("&")) {
+                isBackground = true;
+                parts.remove(parts.size() - 1);
             }
 
             if (parts.isEmpty()) {
@@ -221,7 +234,14 @@ public class Main {
                         }
 
                         Process process = pb.start();
-                        process.waitFor();
+                        
+                        if (isBackground) {
+                            // If running in background, print job details and DO NOT wait
+                            System.out.println("[" + currentJobId++ + "] " + process.pid());
+                        } else {
+                            // If running in foreground, block and wait for completion
+                            process.waitFor();
+                        }
 
                     } catch (Exception e) {
                         e.printStackTrace();
