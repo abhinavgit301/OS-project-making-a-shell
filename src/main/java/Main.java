@@ -17,18 +17,20 @@ public class Main {
     // Counter to assign sequential job numbers to background tasks
     private static int currentJobId = 1;
 
-    // Class to represent a background job
+    // Class to represent a background job, now holding the actual Process reference
     private static class Job {
         int id;
         long pid;
         String command;
         String status;
+        Process process;
 
-        Job(int id, long pid, String command, String status) {
+        Job(int id, long pid, String command, String status, Process process) {
             this.id = id;
             this.pid = pid;
             this.command = command;
             this.status = status;
+            this.process = process;
         }
     }
 
@@ -127,12 +129,23 @@ public class Main {
                 break;
             } else if (command.equals("jobs")) {
                 
+                // 1. Update statuses of background jobs to check if they have exited
+                for (Job job : backgroundJobs) {
+                    if (job.status.equals("Running") && !job.process.isAlive()) {
+                        job.status = "Done";
+                        // Strip trailing '&' if present
+                        if (job.command.endsWith("&")) {
+                            job.command = job.command.substring(0, job.command.lastIndexOf("&")).trim();
+                        }
+                    }
+                }
+                
+                // 2. Build output matching the required format and markers
                 StringBuilder sb = new StringBuilder();
                 
                 for (int j = 0; j < backgroundJobs.size(); j++) {
                     Job job = backgroundJobs.get(j);
                     
-                    // The last job gets '+', the second to last gets '-', others get ' '
                     String marker = "+";
                     if (backgroundJobs.size() > 1) {
                         if (j == backgroundJobs.size() - 1) {
@@ -144,7 +157,6 @@ public class Main {
                         }
                     }
                     
-                    // Format: [id]marker  status(padded to 24 chars)command
                     sb.append(String.format("[%d]%s  %-24s%s", job.id, marker, job.status, job.command))
                       .append(System.lineSeparator());
                 }
@@ -156,6 +168,9 @@ public class Main {
                         System.out.print(sb.toString());
                     }
                 }
+
+                // 3. Reap jobs: Remove all "Done" jobs so they won't appear next time
+                backgroundJobs.removeIf(job -> job.status.equals("Done"));
 
             } else if (command.equals("echo")) {
 
@@ -286,7 +301,8 @@ public class Main {
                         if (isBackground) {
                             // Print job details, track job, and DO NOT wait
                             System.out.println("[" + currentJobId + "] " + process.pid());
-                            backgroundJobs.add(new Job(currentJobId, process.pid(), input.trim(), "Running"));
+                            // Store the reference to `process` so we can check it later
+                            backgroundJobs.add(new Job(currentJobId, process.pid(), input.trim(), "Running", process));
                             currentJobId++;
                         } else {
                             // If running in foreground, block and wait for completion
