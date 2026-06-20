@@ -14,9 +14,6 @@ public class Main {
     private static final Set<String> BUILTINS =
             Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
-    // Counter to assign sequential job numbers to background tasks
-    private static int currentJobId = 1;
-
     // Class to represent a background job, holding the actual Process reference
     private static class Job {
         int id;
@@ -262,11 +259,18 @@ public class Main {
                         Process process = pb.start();
                         
                         if (isBackground) {
+                            // Calculate the new job ID: max(job.id) + 1
+                            int newJobId = 1;
+                            for (Job job : backgroundJobs) {
+                                if (job.id >= newJobId) {
+                                    newJobId = job.id + 1;
+                                }
+                            }
+                            
                             // Print job details, track job, and DO NOT wait
-                            System.out.println("[" + currentJobId + "] " + process.pid());
+                            System.out.println("[" + newJobId + "] " + process.pid());
                             // Store the reference to `process` so we can check it later
-                            backgroundJobs.add(new Job(currentJobId, process.pid(), input.trim(), "Running", process));
-                            currentJobId++;
+                            backgroundJobs.add(new Job(newJobId, process.pid(), input.trim(), "Running", process));
                         } else {
                             // If running in foreground, block and wait for completion
                             process.waitFor();
