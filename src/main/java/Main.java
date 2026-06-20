@@ -114,7 +114,7 @@ public class Main {
             initializeFile(outputFile, appendOutput);
             initializeFile(errorFile, appendError);
 
-            // --- PIPELINE LOGIC START ---
+            // --- MULTI-STAGE PIPELINE LOGIC START ---
             List<List<String>> pipelineParts = new ArrayList<>();
             List<String> currentCmd = new ArrayList<>();
             for (String part : parts) {
@@ -187,7 +187,7 @@ public class Main {
                             }
                         }
                     } else {
-                        // EXTERNAL BLOCK
+                        // EXTERNAL BLOCK (Supports N chained external commands)
                         @SuppressWarnings("unchecked")
                         List<List<String>> extCmds = (List<List<String>>) block;
                         
@@ -277,6 +277,7 @@ public class Main {
                                 System.out.println("[" + newJobId + "] " + lastProcess.pid());
                                 backgroundJobs.add(new Job(newJobId, lastProcess.pid(), input.trim(), "Running", lastProcess));
                             } else {
+                                // Properly wait on ALL spawned pipeline components
                                 for (Process p : processes) {
                                     p.waitFor();
                                 }
@@ -288,7 +289,7 @@ public class Main {
                 }
                 continue;
             }
-            // --- PIPELINE LOGIC END ---
+            // --- MULTI-STAGE PIPELINE LOGIC END ---
 
             String command = parts.get(0);
 
