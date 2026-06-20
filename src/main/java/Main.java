@@ -42,17 +42,30 @@ public class Main {
             }
 
             String outputFile = null;
+            String errorFile = null;
 
             for (int i = 0; i < parts.size(); i++) {
+
                 String token = parts.get(i);
 
-                if (token.equals(">") || token.equals("1>")) {
-                    if (i + 1 < parts.size()) {
-                        outputFile = parts.get(i + 1);
-                    }
+                if ((token.equals(">") || token.equals("1>"))
+                        && i + 1 < parts.size()) {
 
-                    parts = new ArrayList<>(parts.subList(0, i));
-                    break;
+                    outputFile = parts.get(i + 1);
+
+                    parts.remove(i + 1);
+                    parts.remove(i);
+                    i--;
+                }
+
+                else if (token.equals("2>")
+                        && i + 1 < parts.size()) {
+
+                    errorFile = parts.get(i + 1);
+
+                    parts.remove(i + 1);
+                    parts.remove(i);
+                    i--;
                 }
             }
 
@@ -114,8 +127,15 @@ public class Main {
                 if (Files.exists(newPath) && Files.isDirectory(newPath)) {
                     currentDirectory = newPath;
                 } else {
-                    System.out.println(
-                            "cd: " + targetDir + ": No such file or directory");
+
+                    String error =
+                            "cd: " + targetDir + ": No such file or directory";
+
+                    if (errorFile != null) {
+                        writeError(error + System.lineSeparator(), errorFile);
+                    } else {
+                        System.out.println(error);
+                    }
                 }
             }
 
@@ -127,23 +147,38 @@ public class Main {
 
                 String target = parts.get(1);
                 String result;
+                boolean isError = false;
 
                 if (BUILTINS.contains(target)) {
                     result = target + " is a shell builtin";
-                } else {
+                }
+                else {
+
                     String executablePath = findExecutable(target);
 
                     if (executablePath != null) {
                         result = target + " is " + executablePath;
                     } else {
                         result = target + ": not found";
+                        isError = true;
                     }
                 }
 
-                if (outputFile != null) {
-                    writeOutput(result + System.lineSeparator(), outputFile);
+                if (isError) {
+
+                    if (errorFile != null) {
+                        writeError(result + System.lineSeparator(), errorFile);
+                    } else {
+                        System.out.println(result);
+                    }
+
                 } else {
-                    System.out.println(result);
+
+                    if (outputFile != null) {
+                        writeOutput(result + System.lineSeparator(), outputFile);
+                    } else {
+                        System.out.println(result);
+                    }
                 }
             }
 
@@ -159,9 +194,16 @@ public class Main {
 
                         if (outputFile != null) {
                             pb.redirectOutput(new File(outputFile));
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         } else {
-                            pb.inheritIO();
+                            pb.redirectOutput(
+                                    ProcessBuilder.Redirect.INHERIT);
+                        }
+
+                        if (errorFile != null) {
+                            pb.redirectError(new File(errorFile));
+                        } else {
+                            pb.redirectError(
+                                    ProcessBuilder.Redirect.INHERIT);
                         }
 
                         Process process = pb.start();
@@ -172,7 +214,14 @@ public class Main {
                     }
 
                 } else {
-                    System.out.println(command + ": command not found");
+
+                    String error = command + ": command not found";
+
+                    if (errorFile != null) {
+                        writeError(error + System.lineSeparator(), errorFile);
+                    } else {
+                        System.out.println(error);
+                    }
                 }
             }
         }
@@ -183,8 +232,24 @@ public class Main {
     private static void writeOutput(String text, String outputFile) {
 
         try {
+
             PrintWriter writer =
                     new PrintWriter(new FileWriter(outputFile, false));
+
+            writer.print(text);
+            writer.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void writeError(String text, String errorFile) {
+
+        try {
+
+            PrintWriter writer =
+                    new PrintWriter(new FileWriter(errorFile, false));
 
             writer.print(text);
             writer.close();
@@ -314,15 +379,17 @@ public class Main {
             tokens.add(current.toString());
         }
 
-        for (int i = 0; i < tokens.size(); i++) {
+        for (int i = 0; i < tokens.size() - 1; i++) {
 
-            if (tokens.get(i).equals("1") &&
-                    i + 1 < tokens.size() &&
-                    tokens.get(i + 1).equals(">")) {
+            String currentToken = tokens.get(i);
 
-                tokens.set(i, "1>");
+            if ((currentToken.equals("1")
+                    || currentToken.equals("2"))
+                    && tokens.get(i + 1).equals(">")) {
+
+                tokens.set(i, currentToken + ">");
                 tokens.remove(i + 1);
-                break;
+                i--;
             }
         }
 
