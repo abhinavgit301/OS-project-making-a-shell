@@ -17,6 +17,24 @@ public class Main {
     // Counter to assign sequential job numbers to background tasks
     private static int currentJobId = 1;
 
+    // Class to represent a background job
+    private static class Job {
+        int id;
+        long pid;
+        String command;
+        String status;
+
+        Job(int id, long pid, String command, String status) {
+            this.id = id;
+            this.pid = pid;
+            this.command = command;
+            this.status = status;
+        }
+    }
+
+    // List to keep track of running background jobs
+    private static List<Job> backgroundJobs = new ArrayList<>();
+
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
@@ -108,7 +126,37 @@ public class Main {
             if (command.equals("exit")) {
                 break;
             } else if (command.equals("jobs")) {
-                // Empty implementation for now: do nothing and return to prompt
+                
+                StringBuilder sb = new StringBuilder();
+                
+                for (int j = 0; j < backgroundJobs.size(); j++) {
+                    Job job = backgroundJobs.get(j);
+                    
+                    // The last job gets '+', the second to last gets '-', others get ' '
+                    String marker = "+";
+                    if (backgroundJobs.size() > 1) {
+                        if (j == backgroundJobs.size() - 1) {
+                            marker = "+";
+                        } else if (j == backgroundJobs.size() - 2) {
+                            marker = "-";
+                        } else {
+                            marker = " ";
+                        }
+                    }
+                    
+                    // Format: [id]marker  status(padded to 24 chars)command
+                    sb.append(String.format("[%d]%s  %-24s%s", job.id, marker, job.status, job.command))
+                      .append(System.lineSeparator());
+                }
+
+                if (outputFile != null) {
+                    writeOutput(sb.toString(), outputFile, appendOutput);
+                } else {
+                    if (sb.length() > 0) {
+                        System.out.print(sb.toString());
+                    }
+                }
+
             } else if (command.equals("echo")) {
 
                 String result = "";
@@ -236,8 +284,10 @@ public class Main {
                         Process process = pb.start();
                         
                         if (isBackground) {
-                            // If running in background, print job details and DO NOT wait
-                            System.out.println("[" + currentJobId++ + "] " + process.pid());
+                            // Print job details, track job, and DO NOT wait
+                            System.out.println("[" + currentJobId + "] " + process.pid());
+                            backgroundJobs.add(new Job(currentJobId, process.pid(), input.trim(), "Running"));
+                            currentJobId++;
                         } else {
                             // If running in foreground, block and wait for completion
                             process.waitFor();
