@@ -14,7 +14,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         Path currentDirectory =
-                Paths.get(System.getProperty("user.dir")).toAbsolutePath();
+                Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
 
         while (true) {
             System.out.print("$ ");
@@ -59,10 +59,19 @@ public class Main {
                 }
 
                 String targetDir = parts[1];
-                Path newPath = Paths.get(targetDir);
+                Path newPath;
+
+                // Absolute path
+                if (Paths.get(targetDir).isAbsolute()) {
+                    newPath = Paths.get(targetDir).normalize();
+                }
+                // Relative path
+                else {
+                    newPath = currentDirectory.resolve(targetDir).normalize();
+                }
 
                 if (Files.exists(newPath) && Files.isDirectory(newPath)) {
-                    currentDirectory = newPath.toAbsolutePath().normalize();
+                    currentDirectory = newPath;
                 } else {
                     System.out.println(
                             "cd: " + targetDir + ": No such file or directory");
