@@ -16,9 +16,9 @@ public class Main {
         while (true) {
             System.out.print("$ ");
 
-            String input = scanner.nextLine().trim();
+            String input = scanner.nextLine();
 
-            if (input.isEmpty()) {
+            if (input.trim().isEmpty()) {
                 continue;
             }
 
@@ -41,7 +41,6 @@ public class Main {
 
             // type
             else if (command.equals("type")) {
-
                 if (parts.length < 2) {
                     continue;
                 }
@@ -61,9 +60,31 @@ public class Main {
                 }
             }
 
-            // unknown command
+            // external commands
             else {
-                System.out.println(command + ": command not found");
+                String executablePath = findExecutable(command);
+
+                if (executablePath != null) {
+                    try {
+                        String[] cmd = new String[parts.length];
+                        cmd[0] = executablePath;
+
+                        for (int i = 1; i < parts.length; i++) {
+                            cmd[i] = parts[i];
+                        }
+
+                        ProcessBuilder pb = new ProcessBuilder(cmd);
+                        pb.inheritIO();
+
+                        Process process = pb.start();
+                        process.waitFor();
+
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    System.out.println(command + ": command not found");
+                }
             }
         }
 
