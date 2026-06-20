@@ -43,6 +43,7 @@ public class Main {
 
             String outputFile = null;
             String errorFile = null;
+            boolean appendOutput = false;
 
             for (int i = 0; i < parts.size(); i++) {
 
@@ -52,11 +53,23 @@ public class Main {
                         && i + 1 < parts.size()) {
 
                     outputFile = parts.get(i + 1);
+                    appendOutput = false;
 
                     parts.remove(i + 1);
                     parts.remove(i);
                     i--;
-                } else if (token.equals("2>")
+                } 
+                else if ((token.equals(">>") || token.equals("1>>"))
+                        && i + 1 < parts.size()) {
+
+                    outputFile = parts.get(i + 1);
+                    appendOutput = true;
+
+                    parts.remove(i + 1);
+                    parts.remove(i);
+                    i--;
+                }
+                else if (token.equals("2>")
                         && i + 1 < parts.size()) {
 
                     errorFile = parts.get(i + 1);
@@ -71,10 +84,8 @@ public class Main {
                 continue;
             }
 
-            // Ensure redirection files (and their directories) exist before executing the command.
-            // This guarantees empty files are created when a command produces no errors/output.
-            initializeFile(outputFile);
-            initializeFile(errorFile);
+            initializeFile(outputFile, appendOutput);
+            initializeFile(errorFile, false);
 
             String command = parts.get(0);
 
@@ -89,7 +100,7 @@ public class Main {
                 }
 
                 if (outputFile != null) {
-                    writeOutput(result + System.lineSeparator(), outputFile);
+                    writeOutput(result + System.lineSeparator(), outputFile, appendOutput);
                 } else {
                     System.out.println(result);
                 }
@@ -98,7 +109,7 @@ public class Main {
                 String result = currentDirectory.toString();
 
                 if (outputFile != null) {
-                    writeOutput(result + System.lineSeparator(), outputFile);
+                    writeOutput(result + System.lineSeparator(), outputFile, appendOutput);
                 } else {
                     System.out.println(result);
                 }
@@ -167,7 +178,7 @@ public class Main {
                 } else {
 
                     if (outputFile != null) {
-                        writeOutput(result + System.lineSeparator(), outputFile);
+                        writeOutput(result + System.lineSeparator(), outputFile, appendOutput);
                     } else {
                         System.out.println(result);
                     }
@@ -183,7 +194,11 @@ public class Main {
                         pb.directory(currentDirectory.toFile());
 
                         if (outputFile != null) {
-                            pb.redirectOutput(new File(outputFile));
+                            if (appendOutput) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(outputFile)));
+                            } else {
+                                pb.redirectOutput(new File(outputFile));
+                            }
                         } else {
                             pb.redirectOutput(
                                     ProcessBuilder.Redirect.INHERIT);
@@ -219,27 +234,26 @@ public class Main {
         scanner.close();
     }
 
-    // Helper method to create or truncate files required for redirection 
-    private static void initializeFile(String filePath) {
+    private static void initializeFile(String filePath, boolean append) {
         if (filePath == null) return;
         try {
             File file = new File(filePath);
             File parent = file.getParentFile();
             if (parent != null && !parent.exists()) {
-                parent.mkdirs(); // Creates missing parent directories for tests using nested paths
+                parent.mkdirs(); 
             }
-            new FileWriter(file, false).close(); // Truncates or creates an empty file
+            new FileWriter(file, append).close(); 
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    private static void writeOutput(String text, String outputFile) {
+    private static void writeOutput(String text, String outputFile, boolean append) {
 
         try {
 
             PrintWriter writer =
-                    new PrintWriter(new FileWriter(outputFile, false));
+                    new PrintWriter(new FileWriter(outputFile, append));
 
             writer.print(text);
             writer.close();
@@ -363,7 +377,13 @@ public class Main {
                     current.setLength(0);
                 }
 
-                tokens.add(">");
+                if (i + 1 < input.length() && input.charAt(i + 1) == '>') {
+                    tokens.add(">>");
+                    i++;
+                } else {
+                    tokens.add(">");
+                }
+                
                 continue;
             }
 
@@ -388,11 +408,10 @@ public class Main {
 
             String currentToken = tokens.get(i);
 
-            if ((currentToken.equals("1")
-                    || currentToken.equals("2"))
-                    && tokens.get(i + 1).equals(">")) {
+            if ((currentToken.equals("1") || currentToken.equals("2"))
+                    && (tokens.get(i + 1).equals(">") || tokens.get(i + 1).equals(">>"))) {
 
-                tokens.set(i, currentToken + ">");
+                tokens.set(i, currentToken + tokens.get(i + 1));
                 tokens.remove(i + 1);
                 i--;
             }
