@@ -11,8 +11,9 @@ import java.util.Set;
 
 public class Main {
 
+    // Added "jobs" to the set of builtins
     private static final Set<String> BUILTINS =
-            Set.of("echo", "exit", "type", "pwd", "cd");
+            Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -93,6 +94,8 @@ public class Main {
 
             if (command.equals("exit")) {
                 break;
+            } else if (command.equals("jobs")) {
+                // Empty implementation for now: do nothing and return to prompt
             } else if (command.equals("echo")) {
 
                 String result = "";
