@@ -9,8 +9,11 @@ public class Main {
 
             String input = scanner.nextLine();
 
-            String command = input.split(" ")[0];
+            if (input.equals("exit")) {
+                break; // exits the loop and ends the program
+            }
 
+            String command = input.split(" ")[0];
             System.out.println(command + ": command not found");
         }
     }
