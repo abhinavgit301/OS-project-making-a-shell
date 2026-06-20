@@ -237,7 +237,11 @@ public class Main {
                         // Attach the output
                         if (isLastBlock) {
                             if (outputFile != null) {
-                                last.redirectOutput(appendOutput ? ProcessBuilder.Redirect.appendTo(new File(outputFile)) : new File(outputFile));
+                                if (appendOutput) {
+                                    last.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(outputFile)));
+                                } else {
+                                    last.redirectOutput(new File(outputFile));
+                                }
                             } else {
                                 last.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
@@ -249,7 +253,11 @@ public class Main {
                         // Configure Standard Errors
                         for (int j = 0; j < builders.size(); j++) {
                             if (isLastBlock && j == builders.size() - 1 && errorFile != null) {
-                                builders.get(j).redirectError(appendError ? ProcessBuilder.Redirect.appendTo(new File(errorFile)) : new File(errorFile));
+                                if (appendError) {
+                                    builders.get(j).redirectError(ProcessBuilder.Redirect.appendTo(new File(errorFile)));
+                                } else {
+                                    builders.get(j).redirectError(new File(errorFile));
+                                }
                             } else {
                                 builders.get(j).redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
@@ -313,13 +321,21 @@ public class Main {
                         pb.directory(currentDirectory.toFile());
 
                         if (outputFile != null) {
-                            pb.redirectOutput(appendOutput ? ProcessBuilder.Redirect.appendTo(new File(outputFile)) : new File(outputFile));
+                            if (appendOutput) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(outputFile)));
+                            } else {
+                                pb.redirectOutput(new File(outputFile));
+                            }
                         } else {
                             pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
 
                         if (errorFile != null) {
-                            pb.redirectError(appendError ? ProcessBuilder.Redirect.appendTo(new File(errorFile)) : new File(errorFile));
+                            if (appendError) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(errorFile)));
+                            } else {
+                                pb.redirectError(new File(errorFile));
+                            }
                         } else {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
