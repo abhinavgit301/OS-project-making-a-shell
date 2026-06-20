@@ -17,7 +17,7 @@ public class Main {
     // Counter to assign sequential job numbers to background tasks
     private static int currentJobId = 1;
 
-    // Class to represent a background job, now holding the actual Process reference
+    // Class to represent a background job, holding the actual Process reference
     private static class Job {
         int id;
         long pid;
@@ -129,7 +129,7 @@ public class Main {
                 break;
             } else if (command.equals("jobs")) {
                 
-                // 1. Update statuses of background jobs to check if they have exited
+                // 1. Update statuses of all background jobs to check if they have exited
                 for (Job job : backgroundJobs) {
                     if (job.status.equals("Running") && !job.process.isAlive()) {
                         job.status = "Done";
@@ -140,7 +140,7 @@ public class Main {
                     }
                 }
                 
-                // 2. Build output matching the required format and markers
+                // 2. Build output matching the required format and markers based on CURRENT list state
                 StringBuilder sb = new StringBuilder();
                 
                 for (int j = 0; j < backgroundJobs.size(); j++) {
