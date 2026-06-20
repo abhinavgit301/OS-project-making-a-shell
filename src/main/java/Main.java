@@ -41,12 +41,10 @@ public class Main {
 
             String command = parts.get(0);
 
-            // exit
             if (command.equals("exit")) {
                 break;
             }
 
-            // echo
             else if (command.equals("echo")) {
                 if (parts.size() > 1) {
                     System.out.println(
@@ -57,12 +55,10 @@ public class Main {
                 }
             }
 
-            // pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
             }
 
-            // cd
             else if (command.equals("cd")) {
 
                 if (parts.size() < 2) {
@@ -90,7 +86,6 @@ public class Main {
                 }
             }
 
-            // type
             else if (command.equals("type")) {
 
                 if (parts.size() < 2) {
@@ -112,7 +107,6 @@ public class Main {
                 }
             }
 
-            // external commands
             else {
 
                 if (findExecutable(command) != null) {
@@ -171,8 +165,48 @@ public class Main {
 
             char c = input.charAt(i);
 
+            // Inside single quotes: everything literal
+            if (inSingleQuotes) {
+
+                if (c == '\'') {
+                    inSingleQuotes = false;
+                } else {
+                    current.append(c);
+                }
+
+                continue;
+            }
+
+            // Inside double quotes
+            if (inDoubleQuotes) {
+
+                if (c == '"') {
+                    inDoubleQuotes = false;
+                    continue;
+                }
+
+                if (c == '\\' && i + 1 < input.length()) {
+
+                    char next = input.charAt(i + 1);
+
+                    if (next == '"' || next == '\\') {
+                        current.append(next);
+                        i++;
+                    } else {
+                        current.append('\\');
+                        current.append(next);
+                        i++;
+                    }
+
+                    continue;
+                }
+
+                current.append(c);
+                continue;
+            }
+
             // Backslash escaping outside quotes
-            if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+            if (c == '\\') {
 
                 if (i + 1 < input.length()) {
                     current.append(input.charAt(i + 1));
@@ -182,22 +216,17 @@ public class Main {
                 continue;
             }
 
-            // Single quotes
-            if (c == '\'' && !inDoubleQuotes) {
-                inSingleQuotes = !inSingleQuotes;
+            if (c == '\'') {
+                inSingleQuotes = true;
                 continue;
             }
 
-            // Double quotes
-            if (c == '"' && !inSingleQuotes) {
-                inDoubleQuotes = !inDoubleQuotes;
+            if (c == '"') {
+                inDoubleQuotes = true;
                 continue;
             }
 
-            // Whitespace separates arguments only outside quotes
-            if (Character.isWhitespace(c)
-                    && !inSingleQuotes
-                    && !inDoubleQuotes) {
+            if (Character.isWhitespace(c)) {
 
                 if (current.length() > 0) {
                     tokens.add(current.toString());
