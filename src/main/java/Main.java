@@ -171,19 +171,30 @@ public class Main {
 
             char c = input.charAt(i);
 
-            // Handle single quotes
+            // Backslash escaping outside quotes
+            if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+
+                if (i + 1 < input.length()) {
+                    current.append(input.charAt(i + 1));
+                    i++;
+                }
+
+                continue;
+            }
+
+            // Single quotes
             if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 continue;
             }
 
-            // Handle double quotes
+            // Double quotes
             if (c == '"' && !inSingleQuotes) {
                 inDoubleQuotes = !inDoubleQuotes;
                 continue;
             }
 
-            // Split on whitespace only when not inside quotes
+            // Whitespace separates arguments only outside quotes
             if (Character.isWhitespace(c)
                     && !inSingleQuotes
                     && !inDoubleQuotes) {
