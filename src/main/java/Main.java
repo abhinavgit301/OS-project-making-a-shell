@@ -392,6 +392,25 @@ public class Main {
                 i--;
             }
         }
+        if (outputFile != null) {
+    try {
+        new PrintWriter(new FileWriter(outputFile, false)).close();
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+}
+
+if (errorFile != null) {
+    try {
+        new PrintWriter(new FileWriter(errorFile, false)).close();
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+}
+
+if (parts.isEmpty()) {
+    continue;
+}
 
         return tokens;
     }
