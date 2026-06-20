@@ -162,28 +162,41 @@ public class Main {
     private static List<String> parseCommand(String input) {
 
         List<String> tokens = new ArrayList<>();
-
         StringBuilder current = new StringBuilder();
+
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
 
             char c = input.charAt(i);
 
-            if (c == '\'') {
+            // Handle single quotes
+            if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
+                continue;
             }
-            else if (Character.isWhitespace(c) && !inSingleQuotes) {
+
+            // Handle double quotes
+            if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                continue;
+            }
+
+            // Split on whitespace only when not inside quotes
+            if (Character.isWhitespace(c)
+                    && !inSingleQuotes
+                    && !inDoubleQuotes) {
 
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
                 }
 
+                continue;
             }
-            else {
-                current.append(c);
-            }
+
+            current.append(c);
         }
 
         if (current.length() > 0) {
