@@ -1,4 +1,6 @@
 import java.io.File;
+import java.io.FileWriter;
+import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -39,6 +41,25 @@ public class Main {
                 continue;
             }
 
+            String outputFile = null;
+
+            for (int i = 0; i < parts.size(); i++) {
+                String token = parts.get(i);
+
+                if (token.equals(">") || token.equals("1>")) {
+                    if (i + 1 < parts.size()) {
+                        outputFile = parts.get(i + 1);
+                    }
+
+                    parts = new ArrayList<>(parts.subList(0, i));
+                    break;
+                }
+            }
+
+            if (parts.isEmpty()) {
+                continue;
+            }
+
             String command = parts.get(0);
 
             if (command.equals("exit")) {
@@ -46,17 +67,29 @@ public class Main {
             }
 
             else if (command.equals("echo")) {
+
+                String result = "";
+
                 if (parts.size() > 1) {
-                    System.out.println(
-                            String.join(" ", parts.subList(1, parts.size()))
-                    );
+                    result = String.join(" ", parts.subList(1, parts.size()));
+                }
+
+                if (outputFile != null) {
+                    writeOutput(result + System.lineSeparator(), outputFile);
                 } else {
-                    System.out.println();
+                    System.out.println(result);
                 }
             }
 
             else if (command.equals("pwd")) {
-                System.out.println(currentDirectory);
+
+                String result = currentDirectory.toString();
+
+                if (outputFile != null) {
+                    writeOutput(result + System.lineSeparator(), outputFile);
+                } else {
+                    System.out.println(result);
+                }
             }
 
             else if (command.equals("cd")) {
@@ -93,28 +126,43 @@ public class Main {
                 }
 
                 String target = parts.get(1);
+                String result;
 
                 if (BUILTINS.contains(target)) {
-                    System.out.println(target + " is a shell builtin");
+                    result = target + " is a shell builtin";
                 } else {
                     String executablePath = findExecutable(target);
 
                     if (executablePath != null) {
-                        System.out.println(target + " is " + executablePath);
+                        result = target + " is " + executablePath;
                     } else {
-                        System.out.println(target + ": not found");
+                        result = target + ": not found";
                     }
+                }
+
+                if (outputFile != null) {
+                    writeOutput(result + System.lineSeparator(), outputFile);
+                } else {
+                    System.out.println(result);
                 }
             }
 
             else {
 
                 if (findExecutable(command) != null) {
+
                     try {
+
                         ProcessBuilder pb = new ProcessBuilder(parts);
 
                         pb.directory(currentDirectory.toFile());
-                        pb.inheritIO();
+
+                        if (outputFile != null) {
+                            pb.redirectOutput(new File(outputFile));
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        } else {
+                            pb.inheritIO();
+                        }
 
                         Process process = pb.start();
                         process.waitFor();
@@ -122,6 +170,7 @@ public class Main {
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
+
                 } else {
                     System.out.println(command + ": command not found");
                 }
@@ -129,6 +178,20 @@ public class Main {
         }
 
         scanner.close();
+    }
+
+    private static void writeOutput(String text, String outputFile) {
+
+        try {
+            PrintWriter writer =
+                    new PrintWriter(new FileWriter(outputFile, false));
+
+            writer.print(text);
+            writer.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private static String findExecutable(String command) {
@@ -165,7 +228,6 @@ public class Main {
 
             char c = input.charAt(i);
 
-            // Inside single quotes: everything literal
             if (inSingleQuotes) {
 
                 if (c == '\'') {
@@ -177,7 +239,6 @@ public class Main {
                 continue;
             }
 
-            // Inside double quotes
             if (inDoubleQuotes) {
 
                 if (c == '"') {
@@ -205,7 +266,6 @@ public class Main {
                 continue;
             }
 
-            // Backslash escaping outside quotes
             if (c == '\\') {
 
                 if (i + 1 < input.length()) {
@@ -226,6 +286,17 @@ public class Main {
                 continue;
             }
 
+            if (c == '>') {
+
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+
+                tokens.add(">");
+                continue;
+            }
+
             if (Character.isWhitespace(c)) {
 
                 if (current.length() > 0) {
@@ -241,6 +312,18 @@ public class Main {
 
         if (current.length() > 0) {
             tokens.add(current.toString());
+        }
+
+        for (int i = 0; i < tokens.size(); i++) {
+
+            if (tokens.get(i).equals("1") &&
+                    i + 1 < tokens.size() &&
+                    tokens.get(i + 1).equals(">")) {
+
+                tokens.set(i, "1>");
+                tokens.remove(i + 1);
+                break;
+            }
         }
 
         return tokens;
