@@ -123,6 +123,90 @@ public class Main {
             initializeFile(outputFile, appendOutput);
             initializeFile(errorFile, appendError);
 
+            // --- PIPELINE LOGIC START ---
+            List<List<String>> pipelineParts = new ArrayList<>();
+            List<String> currentCmd = new ArrayList<>();
+            for (String part : parts) {
+                if (part.equals("|")) {
+                    if (!currentCmd.isEmpty()) {
+                        pipelineParts.add(currentCmd);
+                        currentCmd = new ArrayList<>();
+                    }
+                } else {
+                    currentCmd.add(part);
+                }
+            }
+            if (!currentCmd.isEmpty()) {
+                pipelineParts.add(currentCmd);
+            }
+
+            // If there's a pipeline (more than 1 command separated by |)
+            if (pipelineParts.size() > 1) {
+                List<ProcessBuilder> builders = new ArrayList<>();
+                for (List<String> cmd : pipelineParts) {
+                    ProcessBuilder pb = new ProcessBuilder(cmd);
+                    pb.directory(currentDirectory.toFile());
+                    builders.add(pb);
+                }
+
+                ProcessBuilder first = builders.get(0);
+                ProcessBuilder last = builders.get(builders.size() - 1);
+
+                // Make sure the first command can read from the shell's standard input
+                first.redirectInput(ProcessBuilder.Redirect.INHERIT);
+
+                // Set standard output redirection on the final command in the pipeline
+                if (outputFile != null) {
+                    if (appendOutput) {
+                        last.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(outputFile)));
+                    } else {
+                        last.redirectOutput(new File(outputFile));
+                    }
+                } else {
+                    last.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                }
+
+                // Set error redirection (default inherit for all, redirect the last one if requested)
+                for (int j = 0; j < builders.size(); j++) {
+                    if (j == builders.size() - 1 && errorFile != null) {
+                        if (appendError) {
+                            builders.get(j).redirectError(ProcessBuilder.Redirect.appendTo(new File(errorFile)));
+                        } else {
+                            builders.get(j).redirectError(new File(errorFile));
+                        }
+                    } else {
+                        builders.get(j).redirectError(ProcessBuilder.Redirect.INHERIT);
+                    }
+                }
+
+                try {
+                    // Java natively manages the pipes between the process builders
+                    List<Process> processes = ProcessBuilder.startPipeline(builders);
+                    Process lastProcess = processes.get(processes.size() - 1);
+
+                    if (isBackground) {
+                        int newJobId = 1;
+                        for (Job job : backgroundJobs) {
+                            if (job.id >= newJobId) {
+                                newJobId = job.id + 1;
+                            }
+                        }
+                        System.out.println("[" + newJobId + "] " + lastProcess.pid());
+                        backgroundJobs.add(new Job(newJobId, lastProcess.pid(), input.trim(), "Running", lastProcess));
+                    } else {
+                        // Wait for all piped processes to finish
+                        for (Process p : processes) {
+                            p.waitFor();
+                        }
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+
+                continue; // End iteration, wait for next prompt
+            }
+            // --- PIPELINE LOGIC END ---
+
             String command = parts.get(0);
 
             if (command.equals("exit")) {
@@ -495,6 +579,16 @@ public class Main {
                     tokens.add(">");
                 }
                 
+                continue;
+            }
+
+            // --- TOKENIZE THE PIPE SYMBOL ---
+            if (c == '|') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add("|");
                 continue;
             }
 
