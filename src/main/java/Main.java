@@ -44,6 +44,7 @@ public class Main {
             String outputFile = null;
             String errorFile = null;
             boolean appendOutput = false;
+            boolean appendError = false;
 
             for (int i = 0; i < parts.size(); i++) {
 
@@ -69,10 +70,11 @@ public class Main {
                     parts.remove(i);
                     i--;
                 }
-                else if (token.equals("2>")
+                else if ((token.equals("2>") || token.equals("2>>"))
                         && i + 1 < parts.size()) {
 
                     errorFile = parts.get(i + 1);
+                    appendError = token.equals("2>>");
 
                     parts.remove(i + 1);
                     parts.remove(i);
@@ -85,7 +87,7 @@ public class Main {
             }
 
             initializeFile(outputFile, appendOutput);
-            initializeFile(errorFile, false);
+            initializeFile(errorFile, appendError);
 
             String command = parts.get(0);
 
@@ -138,7 +140,7 @@ public class Main {
                             "cd: " + targetDir + ": No such file or directory";
 
                     if (errorFile != null) {
-                        writeError(error + System.lineSeparator(), errorFile);
+                        writeError(error + System.lineSeparator(), errorFile, appendError);
                     } else {
                         System.out.println(error);
                     }
@@ -170,7 +172,7 @@ public class Main {
                 if (isError) {
 
                     if (errorFile != null) {
-                        writeError(result + System.lineSeparator(), errorFile);
+                        writeError(result + System.lineSeparator(), errorFile, appendError);
                     } else {
                         System.out.println(result);
                     }
@@ -205,7 +207,11 @@ public class Main {
                         }
 
                         if (errorFile != null) {
-                            pb.redirectError(new File(errorFile));
+                            if (appendError) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(errorFile)));
+                            } else {
+                                pb.redirectError(new File(errorFile));
+                            }
                         } else {
                             pb.redirectError(
                                     ProcessBuilder.Redirect.INHERIT);
@@ -223,7 +229,7 @@ public class Main {
                     String error = command + ": command not found";
 
                     if (errorFile != null) {
-                        writeError(error + System.lineSeparator(), errorFile);
+                        writeError(error + System.lineSeparator(), errorFile, appendError);
                     } else {
                         System.out.println(error);
                     }
@@ -263,12 +269,12 @@ public class Main {
         }
     }
 
-    private static void writeError(String text, String errorFile) {
+    private static void writeError(String text, String errorFile, boolean append) {
 
         try {
 
             PrintWriter writer =
-                    new PrintWriter(new FileWriter(errorFile, false));
+                    new PrintWriter(new FileWriter(errorFile, append));
 
             writer.print(text);
             writer.close();
