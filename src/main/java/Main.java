@@ -16,6 +16,10 @@ public class Main {
         while (true) {
             System.out.print("$ ");
 
+            if (!scanner.hasNextLine()) {
+                break;
+            }
+
             String input = scanner.nextLine();
 
             if (input.trim().isEmpty()) {
@@ -25,12 +29,12 @@ public class Main {
             String[] parts = input.split(" ");
             String command = parts[0];
 
-            // exit
+            // exit builtin
             if (command.equals("exit")) {
                 break;
             }
 
-            // echo
+            // echo builtin
             else if (command.equals("echo")) {
                 if (parts.length > 1) {
                     System.out.println(input.substring(5));
@@ -39,7 +43,7 @@ public class Main {
                 }
             }
 
-            // type
+            // type builtin
             else if (command.equals("type")) {
                 if (parts.length < 2) {
                     continue;
@@ -62,18 +66,9 @@ public class Main {
 
             // external commands
             else {
-                String executablePath = findExecutable(command);
-
-                if (executablePath != null) {
+                if (findExecutable(command) != null) {
                     try {
-                        String[] cmd = new String[parts.length];
-                        cmd[0] = executablePath;
-
-                        for (int i = 1; i < parts.length; i++) {
-                            cmd[i] = parts[i];
-                        }
-
-                        ProcessBuilder pb = new ProcessBuilder(cmd);
+                        ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.inheritIO();
 
                         Process process = pb.start();
