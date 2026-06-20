@@ -8,10 +8,13 @@ import java.util.Set;
 public class Main {
 
     private static final Set<String> BUILTINS =
-            Set.of("echo", "exit", "type", "pwd");
+            Set.of("echo", "exit", "type", "pwd", "cd");
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
+
+        Path currentDirectory =
+                Paths.get(System.getProperty("user.dir")).toAbsolutePath();
 
         while (true) {
             System.out.print("$ ");
@@ -20,36 +23,55 @@ public class Main {
                 break;
             }
 
-            String input = scanner.nextLine();
+            String input = scanner.nextLine().trim();
 
-            if (input.trim().isEmpty()) {
+            if (input.isEmpty()) {
                 continue;
             }
 
             String[] parts = input.split(" ");
             String command = parts[0];
 
-            // exit builtin
+            // exit
             if (command.equals("exit")) {
                 break;
             }
 
-            // echo builtin
+            // echo
             else if (command.equals("echo")) {
-                if (parts.length > 1) {
+                if (input.length() > 5) {
                     System.out.println(input.substring(5));
                 } else {
                     System.out.println();
                 }
             }
 
-            // pwd builtin
+            // pwd
             else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory);
             }
 
-            // type builtin
+            // cd
+            else if (command.equals("cd")) {
+
+                if (parts.length < 2) {
+                    continue;
+                }
+
+                String targetDir = parts[1];
+                Path newPath = Paths.get(targetDir);
+
+                if (Files.exists(newPath) && Files.isDirectory(newPath)) {
+                    currentDirectory = newPath.toAbsolutePath().normalize();
+                } else {
+                    System.out.println(
+                            "cd: " + targetDir + ": No such file or directory");
+                }
+            }
+
+            // type
             else if (command.equals("type")) {
+
                 if (parts.length < 2) {
                     continue;
                 }
@@ -71,9 +93,12 @@ public class Main {
 
             // external commands
             else {
+
                 if (findExecutable(command) != null) {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(parts);
+
+                        pb.directory(currentDirectory.toFile());
                         pb.inheritIO();
 
                         Process process = pb.start();
@@ -92,6 +117,7 @@ public class Main {
     }
 
     private static String findExecutable(String command) {
+
         String pathEnv = System.getenv("PATH");
 
         if (pathEnv == null || pathEnv.isEmpty()) {
@@ -101,6 +127,7 @@ public class Main {
         String[] directories = pathEnv.split(File.pathSeparator);
 
         for (String dir : directories) {
+
             Path candidate = Paths.get(dir, command);
 
             if (Files.exists(candidate) && Files.isExecutable(candidate)) {
